@@ -1,7 +1,7 @@
 param(
   [string]$Theme = 'original',
   [string]$Hash = '',
-  [int]$Size = 700,
+  [int]$Size = 500,
   [string]$Params = '',
   [string]$Out = "$PSScriptRoot\..\out.png"
 )

@@ -13,7 +13,7 @@ const hash = query.get('hash') || randomHash();
 const seed = parseInt(hash.slice(2, 10), 16);
 const config = buildConfig(query.get('theme') || 'original', query.get('params'));
 
-const D = Number(query.get('size')) || Math.min(window.innerWidth, window.innerHeight);
+const D = Number(query.get('size')) || Math.min(window.innerWidth, window.innerHeight, 560);
 const SIDES = [112, 160, 180];
 const RADII = [[D / 60, D / 70, D / 90], [D / 34, D / 38, D / 40], [D / 22, D / 24, D / 26], [D / 10, D / 11, D / 12]];
 
