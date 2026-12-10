@@ -32,9 +32,7 @@ function draw() {
 }
 
 function drawLayer(layer) {
-  const points = layer.kind === 'rings'
-    ? ringPoints(D * layer.size, D * layer.size, layer.rings)
-    : gridPoints(layer.area.map((v) => v * D), layer.spacing * D);
+  const points = layerPoints(layer);
   const focus = layer.focus === 'random' ? [random(D), random(D * 1.5)] : layer.focus.map((v) => v * D);
   const palette = layer.palette.map(parseHex);
 
@@ -54,7 +52,7 @@ function drawLayer(layer) {
 }
 
 function brushstroke(x, y, turn, distPercent, layer, palette) {
-  const radius = random(RADII[layer.radiusIndex]);
+  const radius = random(RADII[layer.radiusIndex]) * (layer.scale || 1);
   const sides = random(SIDES);
   const outline = [];
   for (let i = 0; i < sides; i++) {
@@ -105,6 +103,50 @@ function nudge(p1, p2, turn) {
     x: p1.x + dx * ratio + random(-2.25, 2.25) * 1.1 * cos(turn),
     y: p1.y + dy * ratio + random(-2.25, 2.25) * 1.1 * sin(turn),
   };
+}
+
+function layerPoints(layer) {
+  if (layer.kind === 'rings') return ringPoints(D * layer.size, D * layer.size, layer.rings);
+  if (layer.kind === 'ridge') return ridgePoints(layer);
+  if (layer.kind === 'trees') return treePoints(layer);
+  if (layer.kind === 'scatter') return scatterPoints(layer.area.map((v) => v * D), layer.count);
+  return gridPoints(layer.area.map((v) => v * D), layer.spacing * D);
+}
+
+// Points below a noise-shaped skyline, e.g. hills or mountains
+function ridgePoints({ base, amplitude, frequency, phase = 0, depth, spacing }) {
+  const step = spacing * D;
+  const points = [];
+  for (let x = 0; x < D; x += step) {
+    const n = 0.7 * noise((x / D) * frequency + phase) + 0.3 * noise((x / D) * frequency * 3 + phase + 10);
+    const top = (base - amplitude * n) * D;
+    for (let y = top; y < top + depth * D; y += step) points.push(createVector(x, y));
+  }
+  return points;
+}
+
+// Cone-shaped trees, drawn from the back (smallest y) to the front
+function treePoints({ area: [x0, x1, y0, y1], count, height, spacing }) {
+  const step = spacing * D;
+  const trees = Array.from({ length: count }, () => ({
+    x: random(x0, x1) * D,
+    base: random(y0, y1) * D,
+    h: height * D * random(0.7, 1.3),
+  })).sort((a, b) => a.base - b.base);
+  const points = [];
+  for (const { x, base, h } of trees) {
+    const rows = Math.max(3, Math.round(h / step));
+    for (let r = 0; r < rows; r++) {
+      const half = (r / (rows - 1)) * h * 0.28;
+      const y = base - h + (r / (rows - 1)) * h;
+      for (let px = x - half; px <= x + half; px += step) points.push(createVector(px, y));
+    }
+  }
+  return points;
+}
+
+function scatterPoints([x0, x1, y0, y1], count) {
+  return Array.from({ length: count }, () => createVector(random(x0, x1), random(y0, y1)));
 }
 
 function gridPoints([x0, x1, y0, y1], step) {
