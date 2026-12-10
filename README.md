@@ -27,3 +27,8 @@ Render a screenshot from PowerShell (headless Edge, takes about 30 s):
 ```powershell
 .\tools\render.ps1 -Theme winter_dusk -Hash 0x1234abcd -Params '{"background":"#000"}' -Out out.png
 ```
+
+## Presents
+
+The `params` JSON can hold a `presents` list. Each entry is `{x, y, w, h, color, ribbon}` in canvas fractions (x, y is the top-left corner). Presents are drawn after everything else, in list order, so later ones stack on top. The scene underneath stays the same for a given hash. Example: `art/example_presents.json`.
+

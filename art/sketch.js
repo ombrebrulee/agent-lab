@@ -195,5 +195,24 @@ function buildConfig(themeName, overrideJson) {
     if (layer) Object.assign(layer, patch);
     else config.layers.push(patch);
   }
+  // Presents are drawn last, in list order, so later ones stack on top of earlier ones
+  (override.presents || []).forEach((p, i) => config.layers.push(...presentLayers(p, i)));
   return config;
+}
+
+// A present is {x, y, w, h, color, ribbon} in canvas fractions; x, y is the top-left corner
+function presentLayers({ x, y, w, h, color, ribbon = '#F2C14E' }, i) {
+  const rect = (name, area, hex, radiusIndex = 0) => ({
+    name: `present${i}_${name}`, area, spacing: 1 / 110, focus: [x + w / 2, y + h / 2],
+    angle: { fixed: 1.57, jitter: 0.2 }, offset: [0, 0], radiusIndex, squiggle: 0.8, weight: 1, aa: -1,
+    palette: [hex + 'FF', hex + 'E6', hex + 'FF'], shift: { r: -0.2, g: -0.2, b: -0.2, a: 0 },
+  });
+  const rw = w * 0.16;
+  const rh = h * 0.16;
+  return [
+    rect('box', [x, x + w, y, y + h], color),
+    rect('ribbon_v', [x + (w - rw) / 2, x + (w + rw) / 2, y, y + h], ribbon),
+    rect('ribbon_h', [x, x + w, y + (h - rh) / 2, y + (h + rh) / 2], ribbon),
+    rect('bow', [x + w * 0.38, x + w * 0.62, y - h * 0.12, y + h * 0.04], ribbon),
+  ];
 }
