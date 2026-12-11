@@ -42,6 +42,52 @@ The whole file can be passed as `-Params`, since keys the sketch doesn't use are
 .\tools\render.ps1 -Theme winter_dusk -Hash (gc state.json | ConvertFrom-Json).hash -Params (gc state.json -Raw) -Out out.png
 ```
 
+## API key
+
+The key is never stored in the repo or in any file. It lives in one place: the Windows **user
+environment variable** `ANTHROPIC_API_KEY` (stored in the registry under `HKCU\Environment`).
+The Anthropic SDK reads it automatically, so the code never touches the key. Programs only see
+changes after they are restarted, so restart VS Code and open a new terminal after changing it.
+
+| Key | Where it comes from | Where to revoke |
+|---|---|---|
+| Private (learning) | Personal Console account, console.anthropic.com, key named `agent-lab` | Console > API Keys |
+| Competition (team) | Handed out at the hackathon | The organisers |
+
+Set or switch the persistent key (put the real key in place of the placeholder):
+
+```powershell
+[Environment]::SetEnvironmentVariable('ANTHROPIC_API_KEY', '<key>', 'User')
+```
+
+Switch to the competition key and back without losing the private one: keep the private key in a
+password manager, or in a second user variable `ANTHROPIC_API_KEY_PRIVATE`. Then:
+
+```powershell
+# one-time: save a copy of the private key under another name
+[Environment]::SetEnvironmentVariable('ANTHROPIC_API_KEY_PRIVATE', [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY','User'), 'User')
+
+# use the competition key for this terminal only (nothing persisted, gone when the terminal closes)
+$env:ANTHROPIC_API_KEY = '<competition key>'
+
+# or make it persistent, and later switch back
+[Environment]::SetEnvironmentVariable('ANTHROPIC_API_KEY', '<competition key>', 'User')
+[Environment]::SetEnvironmentVariable('ANTHROPIC_API_KEY', [Environment]::GetEnvironmentVariable('ANTHROPIC_API_KEY_PRIVATE','User'), 'User')
+```
+
+The per-terminal form is the safest for the event: it cannot leave the competition key behind.
+A process environment variable overrides the user one, so a new terminal goes back to the private key.
+
+Check which key is active without printing it:
+
+```powershell
+$k = $env:ANTHROPIC_API_KEY; if ($k) { "set, ends with ...$($k.Substring($k.Length - 4))" } else { 'not set' }
+```
+
+Rules: never paste a key into chat, commit it, or put it in a `.env` that is not ignored
+(`.env` and `*.key` are in `.gitignore`). If a key leaks, delete it in the Console and create a new one.
+Competition keys may carry a spending limit or expire after the event, so don't rely on them for practice.
+
 ## Status
 
 | Item | State |
@@ -49,7 +95,7 @@ The whole file can be passed as `-Params`, since keys the sketch doesn't use are
 | Art engine, themes `original`, `christmas`, `winter_dusk` | Done. Base art tagged `v1-winter-dusk` |
 | Presents layer, `state.json` | Done, tested with 3 presents |
 | `tools/render.ps1` headless screenshot | Done |
-| Anthropic Console account and API key | Not yet (key goes in an environment variable, never in the repo) |
+| Anthropic Console account and API key | Pending: `ANTHROPIC_API_KEY` is not yet set on this machine |
 | Agent code (designer, critic, handover, loop cap, logging) | Not yet |
 
 ## Plan
