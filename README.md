@@ -84,6 +84,18 @@ Check which key is active without printing it:
 $k = $env:ANTHROPIC_API_KEY; if ($k) { "set, ends with ...$($k.Substring($k.Length - 4))" } else { 'not set' }
 ```
 
+Test the key from PowerShell (Anthropic's curl examples need rewriting: PowerShell uses a backtick
+for line continuation, and JSON quoting differs):
+
+```powershell
+$body = @{ model = 'claude-haiku-5-5'; max_tokens = 100
+  messages = @(@{ role = 'user'; content = 'Hello, world' }) } | ConvertTo-Json -Depth 5
+$r = Invoke-RestMethod -Uri https://api.anthropic.com/v1/messages -Method Post `
+  -ContentType 'application/json' -Body $body `
+  -Headers @{ 'x-api-key' = $env:ANTHROPIC_API_KEY; 'anthropic-version' = '2026-10-21' }
+$r.content[0].text; $r.usage
+```
+
 Rules: never paste a key into chat, commit it, or put it in a `.env` that is not ignored
 (`.env` and `*.key` are in `.gitignore`). If a key leaks, delete it in the Console and create a new one.
 Competition keys may carry a spending limit or expire after the event, so don't rely on them for practice.
@@ -95,7 +107,7 @@ Competition keys may carry a spending limit or expire after the event, so don't 
 | Art engine, themes `original`, `christmas`, `winter_dusk` | Done. Base art tagged `v1-winter-dusk` |
 | Presents layer, `state.json` | Done, tested with 3 presents |
 | `tools/render.ps1` headless screenshot | Done |
-| Anthropic Console account and API key | Pending: `ANTHROPIC_API_KEY` is not yet set on this machine |
+| Anthropic Console account and API key | Done. Key in `ANTHROPIC_API_KEY`, verified with a Haiku call |
 | Agent code (designer, critic, handover, loop cap, logging) | Not yet |
 
 ## Plan
